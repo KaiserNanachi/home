@@ -1,0 +1,42 @@
+{
+  "siteName": "FIELD NOTES",
+  "homeLabel": "FIELD NOTES ホーム",
+  "tagline": "学びとデータ分析の記録。",
+  "assetVersion": "4",
+  "navGroups": [
+    {
+      "id": "learn",
+      "label": "学ぶ",
+      "items": [
+        { "label": "中国語", "href": "learning/chinese.html" },
+        { "label": "統計学", "href": "learning/statistics-pre1-interactive.html" },
+        { "label": "世界の憲法", "href": "learning/constitutions.html" }
+      ]
+    },
+    {
+      "id": "analysis",
+      "label": "データ分析",
+      "items": [
+        { "label": "夜間光", "href": "shumi.html" },
+        { "label": "テキスト分析", "href": "topicmodel.html" },
+        { "label": "受験生マップ", "href": "childexp.html" }
+      ]
+    }
+  ],
+  "footerLinks": [
+    { "label": "MRP（作成途中）", "href": "mrp.html" },
+    { "label": "R-Python連携（準備中）", "href": "reticulate.html" }
+  ],
+  "pages": {
+    "src": [
+      "index.html",
+      "mrp.html",
+      "reticulate.html"
+    ],
+    "reports": [
+      "shumi.html",
+      "topicmodel.html",
+      "childexp.html"
+    ]
+  }
+}

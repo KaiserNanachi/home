@@ -364,7 +364,8 @@
         tile.append(node('dt', title), node('dd', value));
         tiles.append(tile);
       }
-      const buttons = actions(button('学習分析', () => openPage('analysis')), button('知識マップ', () => openPage('map')));
+      const buttons = node('div', null, 'as-actions as-home-links');
+      buttons.append(button('学習分析', () => openPage('analysis')), button('知識マップ', () => openPage('map')));
       root.append(recommendation, tiles, buttons);
     }
 
@@ -877,7 +878,16 @@
       root.classList.add('adaptive-study');
       root.classList.toggle('as-focused', page === 'session' && !session?.finished && Boolean(session?.settings.focus));
       root.replaceChildren();
-      if (page !== 'home' && page !== 'session') root.append(button('学習ホームへ', () => openPage('home')));
+      if (page !== 'home' && page !== 'session') {
+        const subnav = node('nav', null, 'as-subnav');
+        subnav.setAttribute('aria-label', '学習メニュー');
+        const others = node('div', null, 'as-subnav-links');
+        for (const [target, label] of [['analysis', '学習分析'], ['map', '知識マップ'], ['settings', '学習設定']]) {
+          if (target !== page) others.append(button(label, () => openPage(target)));
+        }
+        subnav.append(button('学習ホームへ', () => openPage('home')), others);
+        root.append(subnav);
+      }
       ({home, settings: settingsPage, session: sessionPage, analysis: analysisPage, map: knowledgeMap}[page] || home)();
       if (notice || !store.available()) {
         const status = node('p', [notice, store.available() ? '' : 'ブラウザーに保存できません。現在のページ内に一時保持します。'].filter(Boolean).join(' '), 'as-notice');
