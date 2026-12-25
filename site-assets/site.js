@@ -14,18 +14,24 @@
     document.head.append(icon);
   }
 
-  const navGroups = [
-    [
-      ['中国語', 'learning/chinese.html'],
-      ['統計学', 'learning/statistics-pre1-interactive.html'],
-      ['世界の憲法', 'learning/constitutions.html']
-    ],
-    [
-      ['夜間光', 'shumi.html'],
-      ['テキスト分析', 'topicmodel.html'],
-      ['受験生マップ', 'childexp.html']
+  /* SITE_CONFIG_START */
+  const siteConfig = {
+    siteName: "FIELD NOTES",
+    homeLabel: "FIELD NOTES ホーム",
+    navGroups: [
+      [
+        ["中国語", "learning/chinese.html"],
+        ["統計学", "learning/statistics-pre1-interactive.html"],
+        ["世界の憲法", "learning/constitutions.html"]
+      ],
+      [
+        ["夜間光", "shumi.html"],
+        ["テキスト分析", "topicmodel.html"],
+        ["受験生マップ", "childexp.html"]
+      ]
     ]
-  ];
+  };
+  /* SITE_CONFIG_END */
 
   function createHeader(path) {
     const header = document.createElement('header');
@@ -38,14 +44,14 @@
     const logo = document.createElement('a');
     logo.className = 'site-logo';
     logo.href = new URL('index.html', base).href;
-    logo.setAttribute('aria-label', 'FIELD NOTES ホーム');
-    logo.textContent = 'FIELD NOTES';
+    logo.setAttribute('aria-label', siteConfig.homeLabel);
+    logo.textContent = siteConfig.siteName;
 
     const nav = document.createElement('nav');
     nav.className = 'site-nav';
     nav.setAttribute('aria-label', 'メインナビゲーション');
 
-    navGroups.forEach((group, groupIndex) => {
+    siteConfig.navGroups.forEach((group, groupIndex) => {
       if (groupIndex > 0) {
         const sep = document.createElement('span');
         sep.className = 'site-nav-sep';

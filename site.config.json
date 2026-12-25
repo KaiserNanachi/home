@@ -2,7 +2,7 @@
   "siteName": "FIELD NOTES",
   "homeLabel": "FIELD NOTES ホーム",
   "tagline": "学びとデータ分析の記録。",
-  "assetVersion": "4",
+  "assetVersion": "5",
   "navGroups": [
     {
       "id": "learn",
@@ -38,5 +38,15 @@
       "topicmodel.html",
       "childexp.html"
     ]
-  }
+  },
+  "rmdExclude": [
+    "input",
+    "data",
+    "src",
+    "scripts",
+    "tests",
+    "README.md",
+    "site.config.json",
+    "note.R"
+  ]
 }

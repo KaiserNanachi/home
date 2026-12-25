@@ -32,4 +32,4 @@ output:
 
 
 output_dir: "docs"
-exclude: ["input"]
+exclude: ["input", "data", "src", "scripts", "tests", "README.md", "site.config.json", "note.R"]

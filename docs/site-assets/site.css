@@ -22,6 +22,37 @@
   --site-header-height: 60px;
 }
 
+/* Shared base for learning pages */
+body.learning-page {
+  margin: 0;
+  background: var(--field-paper);
+  color: var(--field-ink);
+  font-family: var(--field-font);
+}
+
+body.learning-page *,
+body.learning-page *::before,
+body.learning-page *::after {
+  box-sizing: border-box;
+}
+
+body.learning-page :is(button, input, select, textarea) {
+  font: inherit;
+}
+
+body.learning-page :is(button, a, input, select, summary) {
+  touch-action: manipulation;
+}
+
+body.learning-page :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--field-warm);
+  outline-offset: 2px;
+}
+
+body.learning-page [hidden] {
+  display: none !important;
+}
+
 /* Shared top header */
 .site-header {
   background: var(--field-paper);

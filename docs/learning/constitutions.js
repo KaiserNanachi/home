@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const U = window.LearningUtils;
   const data = window.CONSTITUTIONS_DATA;
   const filters = document.getElementById('country-filters');
   const allButton = document.getElementById('all-countries');
@@ -12,15 +13,9 @@
   const verified = document.getElementById('verified-date');
   let selected = [];
 
-  function node(tag, className, text) {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    if (text !== undefined && text !== null) element.textContent = String(text);
-    return element;
-  }
-  function normalize(value) {
-    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/\s+/g, '');
-  }
+  const node = (tag, className, text) => U.createNode(tag, text, className);
+  const normalize = U.normalizeSearch;
+
   function addLink(container, label, url) {
     try {
       const safe = new URL(url);
@@ -32,6 +27,7 @@
       container.appendChild(a);
     } catch (_) { /* Omit malformed source URLs. */ }
   }
+
   if (!data || !Array.isArray(data.countries)) {
     status.textContent = '条文データを読み込めませんでした。時間をおいて再度お試しください。';
     reset.disabled = true;
@@ -40,9 +36,11 @@
     allButton.disabled = true;
     return;
   }
+
   if (data.verifiedOn) verified.textContent = `出典確認日：${data.verifiedOn}`;
   const items = [];
   const themeSet = new Set();
+
   data.countries.forEach((country, countryIndex) => {
     const button = node('button', 'country-filter', country.name);
     button.type = 'button';
@@ -62,21 +60,28 @@
     filters.appendChild(button);
     (country.excerpts || []).forEach((excerpt, excerptIndex) => {
       (excerpt.themes || []).forEach(value => themeSet.add(value));
-      const fields = [country.name, country.englishName, country.code, country.documentTitle, excerpt.article, excerpt.title, excerpt.original, excerpt.translation, excerpt.ipa, excerpt.pinyin, excerpt.reading].concat(excerpt.themes || []);
+      const fields = [
+        country.name, country.englishName, country.code, country.documentTitle,
+        excerpt.article, excerpt.title, excerpt.original, excerpt.translation,
+        excerpt.ipa, excerpt.pinyin, excerpt.reading
+      ].concat(excerpt.themes || []);
       items.push({country, excerpt, countryIndex, excerptIndex, haystack: normalize(fields.join(' '))});
     });
   });
+
   document.getElementById('collection-stats').textContent = `${data.countries.length} COUNTRIES / ${items.length} EXCERPTS`;
   [...themeSet].sort((a, b) => a.localeCompare(b, 'ja')).forEach(value => {
     const option = node('option', '', value);
     option.value = value;
     theme.appendChild(option);
   });
+
   function addText(parent, tag, className, text) {
     const element = node(tag, className, text);
     parent.appendChild(element);
     return element;
   }
+
   function languageBlock(parent, label, text, language, className) {
     const block = node('div', 'language-block');
     addText(block, 'p', 'small-label', label);
@@ -84,6 +89,7 @@
     if (language) paragraph.lang = language;
     parent.appendChild(block);
   }
+
   function pronunciationBlock(parent, label, text, language) {
     if (!text) return;
     const block = node('div', 'pronunciation');
@@ -92,6 +98,7 @@
     if (language) paragraph.lang = language;
     parent.appendChild(block);
   }
+
   function cardFor(item) {
     const {country, excerpt, countryIndex, excerptIndex} = item;
     const card = node('article', 'excerpt-card');
@@ -126,11 +133,18 @@
     card.append(header, body);
     return card;
   }
+
   function render() {
     allButton.setAttribute('aria-pressed', String(selected.length === 0));
-    filters.querySelectorAll('[data-country]').forEach(button => button.setAttribute('aria-pressed', String(selected.includes(button.dataset.country))));
+    filters.querySelectorAll('[data-country]').forEach(button => {
+      button.setAttribute('aria-pressed', String(selected.includes(button.dataset.country)));
+    });
     const query = normalize(search.value.trim());
-    const found = items.filter(({country, excerpt, haystack}) => (!selected.length || selected.includes(country.id)) && (!theme.value || (excerpt.themes || []).includes(theme.value)) && (!query || haystack.includes(query)));
+    const found = items.filter(({country, excerpt, haystack}) =>
+      (!selected.length || selected.includes(country.id)) &&
+      (!theme.value || (excerpt.themes || []).includes(theme.value)) &&
+      (!query || haystack.includes(query))
+    );
     status.textContent = `${found.length}件の抜粋を表示 / 全${items.length}件`;
     results.replaceChildren();
     if (!found.length) {
@@ -141,6 +155,7 @@
     found.forEach(item => fragment.appendChild(cardFor(item)));
     results.appendChild(fragment);
   }
+
   allButton.addEventListener('click', () => { selected = []; countryMessage.textContent = ''; render(); });
   search.addEventListener('input', render);
   theme.addEventListener('change', render);

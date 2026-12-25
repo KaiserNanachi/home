@@ -13,45 +13,14 @@
   --zh-radius: var(--field-radius, 12px);
 }
 
-* {
-  box-sizing: border-box;
-}
-
 body {
-  margin: 0;
-  background: var(--zh-bg);
-  color: var(--zh-ink);
-  font: 15px/1.7 var(--field-font, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif);
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 a {
   color: var(--zh-accent);
   text-underline-offset: 3px;
-}
-
-button,
-input,
-select {
-  font: inherit;
-}
-
-button,
-a,
-input,
-select {
-  touch-action: manipulation;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 3px solid var(--field-warm, #c0583f);
-  outline-offset: 2px;
-}
-
-[hidden] {
-  display: none !important;
 }
 
 .wrap {

@@ -151,6 +151,66 @@
     return 3; // Good
   }
 
+  function recordAxisAndRetention(state, event, ctx) {
+    const stat = state.axes[event.axis] ||= rate();
+    if (!ctx.axisSession && (ctx.isIndependent || event.axis === 'recognition')) {
+      if (event.axis !== 'transfer' || ctx.firstSeen) addRate(stat, event);
+    }
+    if (ctx.delayed) {
+      addRate(state.axes.retention ||= rate(), event);
+      const retentionGap = (event.at - ctx.previousAxisExposure) / DAY;
+      addRate(state.retention[retentionGap < 3 ? 0 : retentionGap < 7 ? 1 : retentionGap < 30 ? 2 : 3], event);
+      if (event.correct) {
+        state.lastDelayedSuccess = event.at;
+        if (retentionGap >= 7) state.lastWeekSuccess = event.at;
+      }
+    }
+  }
+
+  function applyFailure(state, event) {
+    state.failureAt = event.at;
+    state.needsReview = true;
+    state.difficulty = clamp(state.difficulty + (event.confidence === 3 ? .9 : .55), 1, 10);
+    state.stability = clamp(state.stability * .55, .25, 365);
+    if (event.confidence === 3) {
+      const recordEntry = {at: event.at, questionId: event.questionId, cause: event.cause};
+      state.misconception = recordEntry;
+      state.misconceptions.set(event.questionId, recordEntry);
+    }
+    state.due = event.at + 10 * MINUTE;
+  }
+
+  function applyQualifiedSuccess(state, event, item, ctx) {
+    const retrievability = state.memoryAt != null
+      ? probability(state, event.at)
+      : ctx.gap != null
+        ? Math.pow(1 + FSRS_FACTOR * ctx.gap / Math.max(0.25, state.stability), -1)
+        : TARGET_RETENTION;
+    const gradeFactor = ctx.rating === 2 ? .72 : ctx.rating === 4 ? 1.25 : 1;
+    const spacingGain = Math.exp(1.25 * (1 - retrievability)) - 1;
+    const growth = 1 + (.28 + (10 - state.difficulty) * .11 + spacingGain * 1.45) *
+      Math.pow(Math.max(.5, state.stability), -.18) * gradeFactor;
+    const spaced = state.memoryAt === null || event.at - state.memoryAt >= 20 * 60 * MINUTE;
+    if (spaced) {
+      state.stability = clamp(Math.max(1, state.stability * growth), 1, 365);
+      const deltaD = ctx.rating === 2 ? .2 : ctx.rating === 4 ? -.45 : -.2;
+      state.difficulty = clamp(state.difficulty + deltaD, 1, 10);
+    }
+    if (item.kind === 'memory' && event.axis === 'recall' && spaced) state.memoryAt = event.at;
+    if (ctx.lastFailure === null || event.at - ctx.lastFailure >= DAY) state.needsReview = false;
+    const tracked = state.misconceptions.get(event.questionId);
+    if (tracked && event.at - tracked.at >= DAY) {
+      state.misconceptions.delete(event.questionId);
+    }
+    if (ctx.weakness && event.questionId === ctx.weakness.questionId && event.at - ctx.weakness.at >= DAY) {
+      const remaining = [...state.misconceptions.values()].sort((a, b) => b.at - a.at);
+      state.misconception = remaining[0] || null;
+    }
+    const days = item.kind === 'skill' ? Math.min(state.stability, 30) : state.stability;
+    const interval = state.needsReview ? DAY : days * DAY;
+    state.due = event.at + interval;
+  }
+
   function update(state, event, item) {
     const isIndependent = independent(event);
     const gap = state.last == null ? null : Math.max(0, (event.at - state.last) / DAY);
@@ -162,66 +222,21 @@
     const previousAxisExposure = state.exposures[event.axis];
     const delayed = retentionEligible(event) && qualified && previousAxisExposure != null &&
       event.at - previousAxisExposure >= DAY;
-    const stat = state.axes[event.axis] ||= rate();
-    if (!axisSession && (isIndependent || event.axis === 'recognition')) {
-      if (event.axis !== 'transfer' || firstSeen) addRate(stat, event);
-    }
-    if (delayed) {
-      addRate(state.axes.retention ||= rate(), event);
-      const retentionGap = (event.at - previousAxisExposure) / DAY;
-      addRate(state.retention[retentionGap < 3 ? 0 : retentionGap < 7 ? 1 : retentionGap < 30 ? 2 : 3], event);
-      if (event.correct) {
-        state.lastDelayedSuccess = event.at;
-        if (retentionGap >= 7) state.lastWeekSuccess = event.at;
-      }
-    }
+    const rating = inferRating(event);
+    const ctx = {
+      isIndependent, gap, sameSession, axisSession, firstSeen, qualified,
+      previousAxisExposure, delayed, rating,
+      lastFailure: state.failureAt, weakness: state.misconception
+    };
+    recordAxisAndRetention(state, event, ctx);
     state.total++;
     state.correct += Number(event.correct);
     state.lapses += Number(!event.correct);
     state.streak = event.correct ? state.streak + 1 : 0;
-    const rating = inferRating(event);
-    const lastFailure = state.failureAt;
-    const weakness = state.misconception;
     if (!event.correct) {
-      state.failureAt = event.at;
-      state.needsReview = true;
-      state.difficulty = clamp(state.difficulty + (event.confidence === 3 ? .9 : .55), 1, 10);
-      state.stability = clamp(state.stability * .55, .25, 365);
-      if (event.confidence === 3) {
-        const recordEntry = {at: event.at, questionId: event.questionId, cause: event.cause};
-        state.misconception = recordEntry;
-        state.misconceptions.set(event.questionId, recordEntry);
-      }
-      state.due = event.at + 10 * MINUTE;
+      applyFailure(state, event);
     } else if (qualified) {
-      const retrievability = state.memoryAt != null
-        ? probability(state, event.at)
-        : gap != null
-          ? Math.pow(1 + FSRS_FACTOR * gap / Math.max(0.25, state.stability), -1)
-          : TARGET_RETENTION;
-      const gradeFactor = rating === 2 ? .72 : rating === 4 ? 1.25 : 1;
-      const spacingGain = Math.exp(1.25 * (1 - retrievability)) - 1;
-      const growth = 1 + (.28 + (10 - state.difficulty) * .11 + spacingGain * 1.45) *
-        Math.pow(Math.max(.5, state.stability), -.18) * gradeFactor;
-      const spaced = state.memoryAt === null || event.at - state.memoryAt >= 20 * 60 * MINUTE;
-      if (spaced) {
-        state.stability = clamp(Math.max(1, state.stability * growth), 1, 365);
-        const deltaD = rating === 2 ? .2 : rating === 4 ? -.45 : -.2;
-        state.difficulty = clamp(state.difficulty + deltaD, 1, 10);
-      }
-      if (item.kind === 'memory' && event.axis === 'recall' && spaced) state.memoryAt = event.at;
-      if (lastFailure === null || event.at - lastFailure >= DAY) state.needsReview = false;
-      const tracked = state.misconceptions.get(event.questionId);
-      if (tracked && event.at - tracked.at >= DAY) {
-        state.misconceptions.delete(event.questionId);
-      }
-      if (weakness && event.questionId === weakness.questionId && event.at - weakness.at >= DAY) {
-        const remaining = [...state.misconceptions.values()].sort((a, b) => b.at - a.at);
-        state.misconception = remaining[0] || null;
-      }
-      const days = item.kind === 'skill' ? Math.min(state.stability, 30) : state.stability;
-      const interval = state.needsReview ? DAY : days * DAY;
-      state.due = event.at + interval;
+      applyQualifiedSuccess(state, event, item, ctx);
     } else if (!state.due || (sameSession && isIndependent && state.needsReview)) {
       state.due = event.at + DAY;
     }
@@ -333,17 +348,12 @@
     return Boolean(item.confusables?.includes(other.id) || other.confusables?.includes(item.id));
   }
 
-  function choose(model, states, session, now) {
-    const available = model.available();
-    const visible = new Set(available.map(item => item.id));
+  function collectPool(available, states, session, now) {
     const seen = new Set(session.steps.map(step => step.itemId));
-    const last = session.steps[session.steps.length - 1];
-    const phase = currentPhase(session);
     const overdue = [];
     const fresh = [];
     const weak = [];
     const target = available.some(item => item.topic === session.settings.topic) ? session.settings.topic : '';
-    const deadline = session.settings.examDate ? Date.parse(session.settings.examDate + 'T00:00:00') : NaN;
     for (const item of available) {
       if (!item.questions.length || seen.has(item.id) || (target && item.topic !== target)) continue;
       const state = states.get(item.id);
@@ -351,103 +361,126 @@
       else if (!state) fresh.push(item);
       else if (state.misconception && now - state.misconception.at >= 20 * 60 * MINUTE) weak.push(item);
     }
-    const pool = overdue.length ? overdue : weak.length ? weak : fresh;
+    return {pool: overdue.length ? overdue : weak.length ? weak : fresh, seen};
+  }
+
+  function resolvePrerequisite(original, model, states, visible, seen, now) {
+    const missing = item => (item.prerequisites || []).filter(id => visible.has(id) && !seen.has(id) &&
+      (!states.has(id) || (states.get(id).due <= now &&
+        !['習得済み', '長期定着済み'].includes(level(model.items.get(id), states.get(id))))));
+    let item = original;
+    const chain = new Set([item.id]);
+    while (item !== original || !states.has(original.id)) {
+      const dependency = missing(item).find(id => !chain.has(id) && model.items.get(id).questions.length);
+      if (!dependency) break;
+      chain.add(dependency);
+      item = model.items.get(dependency);
+    }
+    return item;
+  }
+
+  function scoreCandidateItem(item, original, model, states, session, phase, deadline, now) {
+    const last = session.steps[session.steps.length - 1];
+    const state = states.get(item.id);
+    const risk = probability(state, now);
+    const lastItem = last && model.items.get(last.itemId);
+    const lastState = lastItem && states.get(lastItem.id);
+    const related = Boolean(item.group && item.group === lastItem?.group);
+    const confusable = isConfusable(item, lastItem);
+    const lastFamiliar = Boolean(lastState?.axes.recall?.correct || lastState?.axes.application?.correct);
+    const itemFamiliar = Boolean(state?.axes.recall?.correct || state?.axes.application?.correct);
+    let score = (item.importance || 1) * 4 + Math.min(5, model.downstream.get(item.id) || 0) * 2;
+    const reasons = [];
+    if (original !== item) reasons.push(original.title + 'の前提を確認');
+    if (!state) reasons.push('事前知識の確認');
+    if (state?.due <= now) {
+      score += 40 + clamp((now - state.due) / DAY, 0, 20);
+      reasons.push('復習期限');
+    }
+    if (risk !== null) {
+      score += (1 - risk) * 15;
+      if (risk < .8) reasons.push('想起確率の推定値が低い');
+    }
+    if (state?.needsReview) {
+      score += 15 + Math.min(10, state.total - state.correct);
+      reasons.push('誤答の再学習');
+    }
+    if (state?.misconception) {
+      score += 35;
+      reasons.push('確信度の高い誤答（優先修正）');
+    }
+    if (deadline >= now - DAY && deadline - now < 21 * DAY) {
+      score += (item.importance || 1) * (deadline - now < 7 * DAY ? 4 : 2);
+      reasons.push('試験日が近い');
+    }
+    if (session.settings.goal === 'transfer' && item.kind === 'skill') {
+      score += 12;
+      reasons.push('理解・応用を優先');
+    }
+    if (session.settings.goal === 'recall' && item.kind === 'memory') {
+      score += 12;
+      reasons.push('定着を優先');
+    }
+    if (confusable && lastFamiliar && itemFamiliar) {
+      score += 14;
+      reasons.push('類似概念を交互に識別');
+    } else if (related && lastFamiliar && itemFamiliar) {
+      score += 9;
+      reasons.push('混同しやすい項目を識別');
+    } else if (related && !state && !lastState?.axes.recall?.correct) {
+      score += 5;
+      reasons.push('同じテーマの基礎を集中的に練習');
+    }
+    if (phase) {
+      if (phase.id === 'elaboration' && state && item.questions.some(q => ['understanding', 'discrimination'].includes(q.axis))) {
+        score += 5;
+      } else if (phase.id === 'practice' && state && item.questions.some(q => ['application', 'transfer'].includes(q.axis))) {
+        score += 5;
+      }
+    }
+    return {item, score, reasons};
+  }
+
+  function rankQuestion(question, item, state, session, phase, lastQuestion, now) {
+    const evidence = state?.byQuestion.get(question.id);
+    let score = evidence ? -evidence.count * 2 : 8;
+    if (evidence && !evidence.event.correct) score += 20;
+    if (state?.misconception?.questionId === question.id) score += 40;
+    if (!state) score += question.axis === 'recall' ? 25 :
+      ['application', 'recognition'].includes(question.axis) ? 5 : -15;
+    if (state && !state.axes.recall?.correct && question.axis === 'recall') score += 12;
+    if (state?.axes.recall?.correct && state.due <= now && item.kind === 'memory' && question.axis === 'recall') score += 12;
+    if (session.settings.goal === 'transfer' && state && ['understanding', 'transfer', 'discrimination'].includes(question.axis)) score += 8;
+    if (phase?.id === 'elaboration' && state && ['understanding', 'discrimination'].includes(question.axis)) score += 6;
+    if (phase?.id === 'practice' && state && ['application', 'transfer'].includes(question.axis)) score += 6;
+    if (phase?.id === 'retrieval' && state && question.axis === 'recall') score += 5;
+    if (state && question.axis === 'recall' && state.exposures.recall != null &&
+        now - state.exposures.recall >= Math.min(state.stability, 14) * DAY) score += 7;
+    if (question.type !== lastQuestion?.type) score += 2;
+    if (question.axis === 'recognition') score -= 10;
+    return score;
+  }
+
+  function choose(model, states, session, now) {
+    const available = model.available();
+    const visible = new Set(available.map(item => item.id));
+    const last = session.steps[session.steps.length - 1];
+    const phase = currentPhase(session);
+    const deadline = session.settings.examDate ? Date.parse(session.settings.examDate + 'T00:00:00') : NaN;
+    const {pool, seen} = collectPool(available, states, session, now);
     const ranked = new Map();
     for (const original of pool) {
-      const missing = item => (item.prerequisites || []).filter(id => visible.has(id) && !seen.has(id) &&
-        (!states.has(id) || (states.get(id).due <= now &&
-          !['習得済み', '長期定着済み'].includes(level(model.items.get(id), states.get(id))))));
-      let item = original;
-      const chain = new Set([item.id]);
-      while (item !== original || !states.has(original.id)) {
-        const dependency = missing(item).find(id => !chain.has(id) && model.items.get(id).questions.length);
-        if (!dependency) break;
-        chain.add(dependency);
-        item = model.items.get(dependency);
-      }
-      const state = states.get(item.id);
-      const risk = probability(state, now);
-      const lastItem = last && model.items.get(last.itemId);
-      const lastState = lastItem && states.get(lastItem.id);
-      const related = Boolean(item.group && item.group === lastItem?.group);
-      const confusable = isConfusable(item, lastItem);
-      const lastFamiliar = Boolean(lastState?.axes.recall?.correct || lastState?.axes.application?.correct);
-      const itemFamiliar = Boolean(state?.axes.recall?.correct || state?.axes.application?.correct);
-      let score = (item.importance || 1) * 4 + Math.min(5, model.downstream.get(item.id) || 0) * 2;
-      const reasons = [];
-      if (original !== item) reasons.push(original.title + 'の前提を確認');
-      if (!state) reasons.push('事前知識の確認');
-      if (state?.due <= now) {
-        score += 40 + clamp((now - state.due) / DAY, 0, 20);
-        reasons.push('復習期限');
-      }
-      if (risk !== null) {
-        score += (1 - risk) * 15;
-        if (risk < .8) reasons.push('想起確率の推定値が低い');
-      }
-      if (state?.needsReview) {
-        score += 15 + Math.min(10, state.total - state.correct);
-        reasons.push('誤答の再学習');
-      }
-      if (state?.misconception) {
-        score += 35;
-        reasons.push('確信度の高い誤答（優先修正）');
-      }
-      if (deadline >= now - DAY && deadline - now < 21 * DAY) {
-        score += (item.importance || 1) * (deadline - now < 7 * DAY ? 4 : 2);
-        reasons.push('試験日が近い');
-      }
-      if (session.settings.goal === 'transfer' && item.kind === 'skill') {
-        score += 12;
-        reasons.push('理解・応用を優先');
-      }
-      if (session.settings.goal === 'recall' && item.kind === 'memory') {
-        score += 12;
-        reasons.push('定着を優先');
-      }
-      if (confusable && lastFamiliar && itemFamiliar) {
-        score += 14;
-        reasons.push('類似概念を交互に識別');
-      } else if (related && lastFamiliar && itemFamiliar) {
-        score += 9;
-        reasons.push('混同しやすい項目を識別');
-      } else if (related && !state && !lastState?.axes.recall?.correct) {
-        score += 5;
-        reasons.push('同じテーマの基礎を集中的に練習');
-      }
-      if (phase) {
-        if (phase.id === 'elaboration' && state && item.questions.some(q => ['understanding', 'discrimination'].includes(q.axis))) {
-          score += 5;
-        } else if (phase.id === 'practice' && state && item.questions.some(q => ['application', 'transfer'].includes(q.axis))) {
-          score += 5;
-        }
-      }
-      if (!ranked.has(item.id) || ranked.get(item.id).score < score) ranked.set(item.id, {item, score, reasons});
+      const item = resolvePrerequisite(original, model, states, visible, seen, now);
+      const entry = scoreCandidateItem(item, original, model, states, session, phase, deadline, now);
+      if (!ranked.has(item.id) || ranked.get(item.id).score < entry.score) ranked.set(item.id, entry);
     }
     const candidates = [...ranked.values()].sort((a, b) => b.score - a.score);
+    const lastQuestion = last && model.questions.get(last.questionId)?.question;
     for (const {item, reasons} of candidates) {
       const state = states.get(item.id);
-      const lastQuestion = last && model.questions.get(last.questionId)?.question;
-      const rank = question => {
-        const evidence = state?.byQuestion.get(question.id);
-        let score = evidence ? -evidence.count * 2 : 8;
-        if (evidence && !evidence.event.correct) score += 20;
-        if (state?.misconception?.questionId === question.id) score += 40;
-        if (!state) score += question.axis === 'recall' ? 25 :
-          ['application', 'recognition'].includes(question.axis) ? 5 : -15;
-        if (state && !state.axes.recall?.correct && question.axis === 'recall') score += 12;
-        if (state?.axes.recall?.correct && state.due <= now && item.kind === 'memory' && question.axis === 'recall') score += 12;
-        if (session.settings.goal === 'transfer' && state && ['understanding', 'transfer', 'discrimination'].includes(question.axis)) score += 8;
-        if (phase?.id === 'elaboration' && state && ['understanding', 'discrimination'].includes(question.axis)) score += 6;
-        if (phase?.id === 'practice' && state && ['application', 'transfer'].includes(question.axis)) score += 6;
-        if (phase?.id === 'retrieval' && state && question.axis === 'recall') score += 5;
-        if (state && question.axis === 'recall' && state.exposures.recall != null &&
-            now - state.exposures.recall >= Math.min(state.stability, 14) * DAY) score += 7;
-        if (question.type !== lastQuestion?.type) score += 2;
-        if (question.axis === 'recognition') score -= 10;
-        return score;
-      };
-      const question = [...item.questions].sort((a, b) => rank(b) - rank(a))
+      const question = [...item.questions]
+        .sort((a, b) => rankQuestion(b, item, state, session, phase, lastQuestion, now) -
+          rankQuestion(a, item, state, session, phase, lastQuestion, now))
         .find(candidate => fits(session, candidate));
       if (question) {
         return {itemId: item.id, questionId: question.id, reasons, retry: false, pretest: !state, phase: phase?.id || null};

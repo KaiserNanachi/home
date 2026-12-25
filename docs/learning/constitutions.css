@@ -14,37 +14,13 @@
   --c-radius: var(--field-radius, 12px);
 }
 
-* {
-  box-sizing: border-box;
-}
-
 .constitutions-page {
-  margin: 0;
-  background: var(--c-paper);
-  color: var(--c-ink);
-  font: 15px/1.75 var(--field-font, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif);
-}
-
-.constitutions-page button,
-.constitutions-page input,
-.constitutions-page select {
-  font: inherit;
+  font-size: 15px;
+  line-height: 1.75;
 }
 
 .constitutions-page a {
   color: var(--c-accent);
-}
-
-.constitutions-page button,
-.constitutions-page a,
-.constitutions-page input,
-.constitutions-page select {
-  touch-action: manipulation;
-}
-
-.constitutions-page :focus-visible {
-  outline: 3px solid var(--c-warm);
-  outline-offset: 2px;
 }
 
 .constitution-skip {
