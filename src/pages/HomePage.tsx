@@ -11,11 +11,12 @@ import {
 } from '@/components/Icons';
 import { SiteLayout } from '@/components/SiteLayout';
 import { siteConfig } from '@/config/siteConfig';
+import { CHINESE_HSK15_WORDS, CHINESE_TOTAL_WORDS } from '@/data/chinese-meta';
 import { isPlainRecord, safeJsonParse } from '@/lib/security';
 
 const TOTAL_STAT_QUESTIONS = 57;
 const TOTAL_STAT_CHAPTERS = 19;
-const TOTAL_CHINESE_WORDS = 2000;
+const TOTAL_CHINESE_WORDS = CHINESE_TOTAL_WORDS;
 
 interface DashboardStats {
   statAnswered: number;
@@ -214,17 +215,17 @@ export function HomePage() {
                       セッション中断中
                     </span>
                   ) : (
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600">
-                      2,000語
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-600 tabular-nums">
+                      HSK5級・{CHINESE_TOTAL_WORDS.toLocaleString()}語
                     </span>
                   )}
                 </div>
                 <h3 className="mt-4 text-lg font-extrabold text-slate-900 group-hover:text-emerald-700">中国語</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                  実用順2,000語をフラッシュカード・暗記シート・音声再生・適応学習で反復習得。
+                  HSK 3.0 1〜5級（{CHINESE_HSK15_WORDS.toLocaleString()}語）完全収録＋実用・発展語彙の計{CHINESE_TOTAL_WORDS.toLocaleString()}語をフラッシュカード・音声再生・適応学習で反復習得。
                 </p>
                 <div className="mt-4 flex flex-wrap gap-1.5">
-                  {['フラッシュカード', '音声練習', '暗記シート'].map(tag => (
+                  {['HSK 3.0 5級', 'フラッシュカード', '音声練習'].map(tag => (
                     <span key={tag} className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                       {tag}
                     </span>

@@ -1,4 +1,4 @@
-import{j as e,S as t,c as s,r}from"./SiteLayout-BTjdVSjf.js";import{C as l}from"./CodeBlock-951mEhMw.js";const a=`library(rstanarm)
+import{j as e,S as t,c as s,r}from"./SiteLayout-ZExPkoWX.js";import{C as l}from"./CodeBlock-DzywGcUe.js";const a=`library(rstanarm)
 library(ggplot2)
 library(bayesplot)
 library(dplyr)

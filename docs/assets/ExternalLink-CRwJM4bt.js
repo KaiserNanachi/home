@@ -1,1 +1,0 @@
-import{w as o,j as t}from"./SiteLayout-BTjdVSjf.js";function f({href:a,children:r,className:e}){const n=o(a);return n?t.jsx("a",{href:n,target:"_blank",rel:"noopener noreferrer",className:e,children:r}):t.jsx("span",{className:e,children:r})}export{f as E};

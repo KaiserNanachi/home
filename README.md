@@ -25,7 +25,7 @@ React + TypeScript + Vite + Tailwind CSS で全面再構築され、公開ディ
   - `features/statistics/` — 数値計算ライブラリ・12種計算ドリル生成器・20種 SVG ラボ・演習室コンポーネント
   - `features/reports/` — `ReportLayout`, `MathFormula`, `DataTable`, `InteractiveMap`
   - `pages/` — 9 ページの React コンポーネントと結合テスト
-  - `data/` — 型付きデータ（中国語2,000語・世界の憲法8か国・統計19章57問）
+  - `data/` — 型付きデータ（中国語 HSK 3.0 5級準拠・4,408語・世界の憲法8か国・統計19章57問）
 - `public/` — 静的アセット・画像・CSV・抽出済みレポート JSON（`public/data/reports/*.json`）
 - `scripts/`
   - `extract-report-data.py` — 旧 R Markdown HTML から構造化 JSON（生 HTML なし）を抽出する移行スクリプト

@@ -12,16 +12,31 @@ export type ChineseVocabRow = [
   string, // 7: exampleJa
   string, // 8: sourceType
   string, // 9: note
+  string, // 10: hskLevel ('1' | '2' | '3' | '4' | '5' | '6' | '7-9' | '')
+  string, // 11: pos
 ];
 
 export const CHINESE_VOCABULARY: ChineseVocabRow[] = rawRows as ChineseVocabRow[];
 
+function topicIdForHsk(hskLevel: string): string {
+  if (hskLevel === '1' || hskLevel === '2' || hskLevel === '3' || hskLevel === '4' || hskLevel === '5') {
+    return `hsk-${hskLevel}`;
+  }
+  if (hskLevel === '6' || hskLevel === '7-9') {
+    return 'hsk-advanced';
+  }
+  return 'extra';
+}
+
+function importanceForHsk(hskLevel: string, stage: string): 1 | 2 | 3 {
+  if (hskLevel === '1' || hskLevel === '2') return 3;
+  if (hskLevel === '3' || hskLevel === '4') return 2;
+  if (hskLevel === '5' || hskLevel === '6' || hskLevel === '7-9') return 1;
+  return Number(stage) <= 1 ? 3 : Number(stage) <= 2 ? 2 : 1;
+}
+
 export function createChineseAdaptiveCourse(): AdaptiveCourse {
-  const valid = CHINESE_VOCABULARY.filter(row => row[0] && row[1] && row[3] && row[4] && row[5]).map(row =>
-    row[3] === '地铁' && row[4] === 'detiě'
-      ? ([...row.slice(0, 4), 'dìtiě', ...row.slice(5)] as ChineseVocabRow)
-      : row
-  );
+  const valid = CHINESE_VOCABULARY.filter(row => row[0] && row[1] && row[3] && row[4] && row[5]);
 
   const meanings = new Map<string, Set<string>>();
   for (const row of valid) {
@@ -37,23 +52,38 @@ export function createChineseAdaptiveCourse(): AdaptiveCourse {
     set.add(row[5]);
     categoryMeanings.set(row[2], set);
   }
+  const categoryArrays = new Map<string, string[]>();
+  for (const [cat, set] of categoryMeanings) {
+    categoryArrays.set(cat, [...set]);
+  }
 
   const vocabulary: AdaptiveItem[] = valid.map((row, index) => {
     const id = `vocab-${row[0]}`;
     const excluded = meanings.get(row[3]) ?? new Set<string>();
     const distractors: string[] = [];
-    const choices = [...(categoryMeanings.get(row[2]) ?? []), ...allMeanings];
-    for (let offset = 1; offset <= choices.length && distractors.length < 3; offset++) {
-      const candidate = choices[(index + offset) % choices.length]!;
-      if (
-        !excluded.has(candidate) &&
-        !distractors.includes(candidate) &&
-        !candidate.includes(row[5]) &&
-        !row[5].includes(candidate)
-      ) {
-        distractors.push(candidate);
+    const catList = categoryArrays.get(row[2]) ?? [];
+
+    const tryPick = (pool: string[], startOffset: number) => {
+      const len = pool.length;
+      if (len === 0) return;
+      for (let offset = 1; offset <= len && distractors.length < 3; offset++) {
+        const candidate = pool[(startOffset + offset) % len]!;
+        if (
+          !excluded.has(candidate) &&
+          !distractors.includes(candidate) &&
+          !candidate.includes(row[5]) &&
+          !row[5].includes(candidate)
+        ) {
+          distractors.push(candidate);
+        }
       }
+    };
+
+    tryPick(catList, index);
+    if (distractors.length < 3) {
+      tryPick(allMeanings, index);
     }
+
     const questions: AdaptiveQuestion[] = [];
     if (distractors.length === 3) {
       const options = distractors.slice();
@@ -105,15 +135,17 @@ export function createChineseAdaptiveCourse(): AdaptiveCourse {
         feedback: `${row[6]}（${row[3]}：${row[4]}）`,
       });
     }
+    const topicId = topicIdForHsk(row[10]);
+    const hskTag = row[10] ? ` [HSK${row[10]}]` : '';
     return {
       id,
-      topic: `stage-${row[1]}`,
+      topic: topicId,
       title: `語彙 #${row[0]}`,
-      mapTitle: `${row[3]}（${row[4]}）`,
+      mapTitle: `${row[3]}（${row[4]}）${hskTag}`,
       kind: 'memory',
-      importance: Number(row[1]) <= 1 ? 3 : Number(row[1]) <= 2 ? 2 : 1,
+      importance: importanceForHsk(row[10], row[1]),
       prerequisites: [],
-      group: `stage-${row[1]}`,
+      group: topicId,
       questions,
       example: `${row[6]} / ${row[7]}`,
     };
@@ -324,10 +356,17 @@ export function createChineseAdaptiveCourse(): AdaptiveCourse {
   return {
     id: 'chinese',
     title: '中国語',
-    description: '語彙は認識・自力再現・文脈穴埋めを組み合わせて定着させ、文法や会話は類似表現の識別・反例・作文を自己評価で鍛えます。',
-    topics: [...new Set(valid.map(row => row[1]))]
-      .map(stage => ({ id: `stage-${stage}`, title: `語彙・段階 ${stage}` }))
-      .concat({ id: 'grammar', title: '文法と会話' }),
+    description: 'HSK 3.0 1〜5級の全語彙と既存の実用・発展語彙を収録。語彙は認識・自力再現・文脈穴埋めを組み合わせて定着させ、文法や会話は類似表現の識別・反例・作文を自己評価で鍛えます。',
+    topics: [
+      { id: 'hsk-1', title: 'HSK 3.0 1級' },
+      { id: 'hsk-2', title: 'HSK 3.0 2級' },
+      { id: 'hsk-3', title: 'HSK 3.0 3級' },
+      { id: 'hsk-4', title: 'HSK 3.0 4級' },
+      { id: 'hsk-5', title: 'HSK 3.0 5級' },
+      { id: 'hsk-advanced', title: 'HSK 3.0 6〜9級' },
+      { id: 'extra', title: '実用・発展語彙（HSK外）' },
+      { id: 'grammar', title: '文法と会話' },
+    ],
     items: [...vocabulary, ...skills],
   };
 }

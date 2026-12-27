@@ -1,4 +1,4 @@
-import{r as a,j as e,a as k,c as g}from"./SiteLayout-BTjdVSjf.js";import{I as i}from"./InteractiveMap-DbPiKFi5.js";import{C as c}from"./CodeBlock-951mEhMw.js";import{R as N}from"./ReportLayout-ElNZ1eKN.js";const y=[{id:"hotspot",label:"ホットスポット",level:2},{id:"age-17-20",label:"現17-20歳の分布",level:2},{id:"age-12-16",label:"現12-16歳の分布（小地域）",level:2},{id:"mesh",label:"現高校生の分布（メッシュ）",level:2},{id:"motivation",label:"モチベーション",level:2},{id:"future",label:"発展",level:2},{id:"code",label:"コード",level:2}],_=`map6<-map5 %>%
+import{r as a,j as e,a as k,c as g}from"./SiteLayout-ZExPkoWX.js";import{I as i}from"./InteractiveMap-lXeMMotn.js";import{C as c}from"./CodeBlock-DzywGcUe.js";import{R as N}from"./ReportLayout-C3Zt8pbx.js";const y=[{id:"hotspot",label:"ホットスポット",level:2},{id:"age-17-20",label:"現17-20歳の分布",level:2},{id:"age-12-16",label:"現12-16歳の分布（小地域）",level:2},{id:"mesh",label:"現高校生の分布（メッシュ）",level:2},{id:"motivation",label:"モチベーション",level:2},{id:"future",label:"発展",level:2},{id:"code",label:"コード",level:2}],_=`map6<-map5 %>%
   mutate(hotspot=if_else(exp2>=5.8,1,0)) %>%
   filter(hotspot==1) %>%
   mutate(exp1=round(exp1,digits = 1),

@@ -108,6 +108,21 @@ for (const file of expectedReports) {
   }
 }
 
+// 3b. Ensure expanded Chinese vocabulary CSV exists and is safe
+const zhCsvPath = path.join(docsDir, 'learning', 'chinese-vocabulary.csv');
+if (!fs.existsSync(zhCsvPath)) {
+  issues.push('Missing CSV dataset: docs/learning/chinese-vocabulary.csv');
+} else {
+  const csvText = fs.readFileSync(zhCsvPath, 'utf8');
+  const csvLines = csvText.split(/\r?\n/).filter(Boolean);
+  if (csvLines.length < 4400) {
+    issues.push(`Unexpected row count in docs/learning/chinese-vocabulary.csv: ${csvLines.length}`);
+  }
+  if (/<script|javascript:/i.test(csvText)) {
+    issues.push('Potentially unsafe payload in docs/learning/chinese-vocabulary.csv');
+  }
+}
+
 // 4. Ensure Tailwind CSS utilities and theme tokens were actually generated
 const assetsDir = path.join(docsDir, 'assets');
 const cssFiles = fs.existsSync(assetsDir)

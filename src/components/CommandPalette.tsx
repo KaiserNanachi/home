@@ -56,7 +56,7 @@ const COUNTRIES: Array<[string, string, string]> = [
 function buildItems(basePrefix: '' | '../'): PaletteItem[] {
   const pages: PaletteItem[] = [
     { id: 'home', label: 'ホーム', category: 'ページ', meta: 'ダッシュボード', href: `${basePrefix}index.html`, keywords: 'home index dashboard' },
-    { id: 'chinese', label: '中国語 実用順2,000語', category: 'ページ', meta: '学ぶ', href: `${basePrefix}learning/chinese.html`, keywords: 'chinese pinyin 単語 音声 フラッシュカード' },
+    { id: 'chinese', label: '中国語（HSK 3.0 5級準拠・4,408語）', category: 'ページ', meta: '学ぶ', href: `${basePrefix}learning/chinese.html`, keywords: 'chinese pinyin hsk hsk5 5級 単語 音声 フラッシュカード' },
     { id: 'statistics', label: '統計学（統計検定準1級）', category: 'ページ', meta: '学ぶ', href: `${basePrefix}learning/statistics-pre1-interactive.html`, keywords: 'statistics statlab 演習 シミュレータ' },
     { id: 'constitutions', label: '世界の憲法を読み比べる', category: 'ページ', meta: '学ぶ', href: `${basePrefix}learning/constitutions.html`, keywords: 'constitutions law 条文 比較' },
     { id: 'shumi', label: '夜間光と地域（Synth-DID）', category: 'ページ', meta: 'データ分析', href: `${basePrefix}shumi.html`, keywords: 'ntl night light kuril synthdid' },

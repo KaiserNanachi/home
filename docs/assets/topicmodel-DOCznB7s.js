@@ -1,4 +1,4 @@
-import{j as e,c as l,r}from"./SiteLayout-BTjdVSjf.js";import{C as s}from"./CodeBlock-951mEhMw.js";import{E as a}from"./ExternalLink-CRwJM4bt.js";import{R as o}from"./ReportLayout-ElNZ1eKN.js";const i=[{id:"pm-compare",label:"首相演説比較",level:2},{id:"dfm",label:"形態素解析からdfm変換",level:3},{id:"topic",label:"Topic (keyATM)",level:3},{id:"koizumi-abe",label:"小泉元首相と安倍元首相比較",level:3},{id:"abe-half",label:"前期/後期での移り変わり",level:3},{id:"defense",label:"ゼミ演習(防衛白書研究)",level:2},{id:"es",label:"業界ES分析",level:2}],d=`library(keyATM)
+import{j as e,c as l,r}from"./SiteLayout-ZExPkoWX.js";import{C as s}from"./CodeBlock-DzywGcUe.js";import{E as a}from"./ExternalLink-Wsk9GyTw.js";import{R as o}from"./ReportLayout-C3Zt8pbx.js";const i=[{id:"pm-compare",label:"首相演説比較",level:2},{id:"dfm",label:"形態素解析からdfm変換",level:3},{id:"topic",label:"Topic (keyATM)",level:3},{id:"koizumi-abe",label:"小泉元首相と安倍元首相比較",level:3},{id:"abe-half",label:"前期/後期での移り変わり",level:3},{id:"defense",label:"ゼミ演習(防衛白書研究)",level:2},{id:"es",label:"業界ES分析",level:2}],d=`library(keyATM)
 library(quanteda)
 library(summarytools)
 library(readtext)

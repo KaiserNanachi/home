@@ -19,7 +19,43 @@ import { normalizeSearch, shuffle } from '@/lib/learningUtils';
 
 type ChineseMode = 'adaptive' | 'list' | 'quiz' | 'dictation' | 'shadowing';
 type ListViewType = 'cards' | 'flashcard' | 'table';
+type HskFilter = '' | 'hsk1-5' | '1' | '2' | '3' | '4' | '5' | '6+' | 'extra';
 type QuizDirection = 'zh-ja' | 'ja-zh' | 'zh-pinyin' | 'pinyin-zh' | 'example-zh-ja' | 'example-ja-zh';
+
+function matchesHskFilter(hskLevel: string, filter: HskFilter): boolean {
+  if (!filter) return true;
+  if (filter === 'hsk1-5') return hskLevel === '1' || hskLevel === '2' || hskLevel === '3' || hskLevel === '4' || hskLevel === '5';
+  if (filter === '6+') return hskLevel === '6' || hskLevel === '7-9';
+  if (filter === 'extra') return hskLevel === '';
+  return hskLevel === filter;
+}
+
+function hskBadgeInfo(hskLevel: string): { label: string; className: string } {
+  switch (hskLevel) {
+    case '1':
+      return { label: 'HSK 1級', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' };
+    case '2':
+      return { label: 'HSK 2級', className: 'border-sky-200 bg-sky-50 text-sky-700' };
+    case '3':
+      return { label: 'HSK 3級', className: 'border-indigo-200 bg-indigo-50 text-indigo-700' };
+    case '4':
+      return { label: 'HSK 4級', className: 'border-violet-200 bg-violet-50 text-violet-700' };
+    case '5':
+      return { label: 'HSK 5級', className: 'border-rose-200 bg-rose-50 text-rose-700' };
+    case '6':
+      return { label: 'HSK 6級', className: 'border-amber-200 bg-amber-50 text-amber-800' };
+    case '7-9':
+      return { label: 'HSK 7-9級', className: 'border-amber-200 bg-amber-50 text-amber-800' };
+    default:
+      return { label: 'HSK外', className: 'border-slate-200 bg-slate-100 text-slate-600' };
+  }
+}
+
+function stageLabel(val: string): string {
+  const n = Number(val);
+  if (n >= 11 && n <= 15) return `段階 ${val}（HSK ${n - 10}級追加）`;
+  return `段階 ${val}`;
+}
 
 const FORMATS: Record<
   QuizDirection,
@@ -81,6 +117,7 @@ export function ChinesePage() {
   const [hideMeaning, setHideMeaning] = useState(false);
   const [revealedKeys, setRevealedKeys] = useState<Set<string>>(() => new Set());
   const [search, setSearch] = useState('');
+  const [hskFilter, setHskFilter] = useState<HskFilter>('');
   const [stage, setStage] = useState('');
   const [use, setUse] = useState('');
   const [page, setPage] = useState(0);
@@ -107,8 +144,37 @@ export function ChinesePage() {
   const [audioStatus, setAudioStatus] = useState<string>('');
   const [practice, setPractice] = useState<PracticeSession | null>(null);
 
-  const stages = useMemo(() => [...new Set(CHINESE_VOCABULARY.map(row => row[1]))].filter(Boolean), []);
+  const stages = useMemo(
+    () => [...new Set(CHINESE_VOCABULARY.map(row => row[1]))].filter(Boolean).sort((a, b) => Number(a) - Number(b)),
+    []
+  );
   const uses = useMemo(() => [...new Set(CHINESE_VOCABULARY.map(row => row[2]))].filter(Boolean), []);
+
+  const hskCounts = useMemo(() => {
+    const counts: Record<HskFilter, number> = {
+      '': CHINESE_VOCABULARY.length,
+      'hsk1-5': 0,
+      '1': 0,
+      '2': 0,
+      '3': 0,
+      '4': 0,
+      '5': 0,
+      '6+': 0,
+      extra: 0,
+    };
+    for (const row of CHINESE_VOCABULARY) {
+      const lv = row[10];
+      if (lv === '1' || lv === '2' || lv === '3' || lv === '4' || lv === '5') {
+        counts['hsk1-5']++;
+        counts[lv]++;
+      } else if (lv === '6' || lv === '7-9') {
+        counts['6+']++;
+      } else {
+        counts.extra++;
+      }
+    }
+    return counts;
+  }, []);
 
   const indexed = useMemo(
     () => CHINESE_VOCABULARY.map(row => ({ row, text: normalizeSearch(row.slice(3, 8).join(' ')) })),
@@ -121,11 +187,12 @@ export function ChinesePage() {
       .filter(
         item =>
           (!query || item.text.includes(query)) &&
+          matchesHskFilter(item.row[10], hskFilter) &&
           (!stage || item.row[1] === stage) &&
           (!use || item.row[2] === use)
       )
       .map(item => item.row);
-  }, [indexed, search, stage, use]);
+  }, [indexed, search, hskFilter, stage, use]);
 
   // Reset flashcard order when filtered rows change
   useEffect(() => {
@@ -164,18 +231,38 @@ export function ChinesePage() {
     });
   };
 
+  const uniqueAnswersByDir = useMemo(() => {
+    return Object.fromEntries(
+      (Object.keys(FORMATS) as QuizDirection[]).map(dir => {
+        const { answerIndex } = FORMATS[dir];
+        const vals = [...new Set(CHINESE_VOCABULARY.map(item => (item[answerIndex] ?? '').trim()).filter(Boolean))];
+        return [dir, vals];
+      })
+    ) as Record<QuizDirection, string[]>;
+  }, []);
+
   const makeChoices = (row: ChineseVocabRow, dir: QuizDirection): string[] => {
     const { promptIndex, answerIndex } = FORMATS[dir];
     const correct = (row[answerIndex] ?? '').trim();
     const accepted = answerSets[dir].get((row[promptIndex] ?? '').trim()) ?? new Set<string>();
-    const alternatives = [
-      ...new Set(
-        CHINESE_VOCABULARY.map(item => (item[answerIndex] ?? '').trim()).filter(
-          answer => answer && !accepted.has(answer)
-        )
-      ),
-    ];
-    return shuffle([correct, ...shuffle(alternatives).slice(0, 3)]);
+    const pool = uniqueAnswersByDir[dir];
+    const distractors: string[] = [];
+    const len = pool.length;
+    for (let tries = 0; tries < 60 && distractors.length < 3 && len > 0; tries++) {
+      const candidate = pool[Math.floor(Math.random() * len)]!;
+      if (candidate !== correct && !accepted.has(candidate) && !distractors.includes(candidate)) {
+        distractors.push(candidate);
+      }
+    }
+    if (distractors.length < 3) {
+      for (let i = 0; i < len && distractors.length < 3; i++) {
+        const candidate = pool[i]!;
+        if (candidate !== correct && !accepted.has(candidate) && !distractors.includes(candidate)) {
+          distractors.push(candidate);
+        }
+      }
+    }
+    return shuffle([correct, ...distractors]);
   };
 
   const quizAvailable = useMemo(() => {
@@ -441,12 +528,19 @@ export function ChinesePage() {
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-600">学ぶ / 中国語</p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">中国語 実用順2,000語</h1>
-            <p className="mt-1.5 text-sm text-slate-600">よく使う単語から、発音・意味・例文をフラッシュカードと音声練習で定着させる。</p>
+            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">中国語 語彙学習（HSK 3.0 5級準拠）</h1>
+            <p className="mt-1.5 text-sm text-slate-600">
+              HSK 3.0 1〜5級（公式大綱 3,600項目・全{hskCounts['hsk1-5'].toLocaleString()}語）完全収録＋既存実用・発展語彙を含む全{CHINESE_VOCABULARY.length.toLocaleString()}語を、フラッシュカードと音声練習で定着させる。
+            </p>
           </div>
-          <span className="inline-flex items-center self-start rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-xs font-bold text-emerald-700 sm:self-auto">
-            {CHINESE_VOCABULARY.length.toLocaleString()} WORDS
-          </span>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">
+              HSK 3.0 1〜5級 収録
+            </span>
+            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-xs font-bold tabular-nums text-emerald-700">
+              {CHINESE_VOCABULARY.length.toLocaleString()} WORDS
+            </span>
+          </div>
         </div>
 
         <div className="mb-6 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs" role="group" aria-label="表示切替">
@@ -473,8 +567,49 @@ export function ChinesePage() {
         </div>
 
         {mode !== 'adaptive' && (
-          <div className="mb-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <section className="grid gap-3 sm:grid-cols-[1fr_160px_220px]" aria-label="単語を絞り込む">
+          <div className="mb-6 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div>
+              <p className="mb-2 text-xs font-bold text-slate-600">HSK 3.0 級で絞り込む</p>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="HSK 3.0 級で絞り込む">
+                {([
+                  ['', 'すべて'],
+                  ['hsk1-5', 'HSK 1〜5級'],
+                  ['1', 'HSK 1級'],
+                  ['2', 'HSK 2級'],
+                  ['3', 'HSK 3級'],
+                  ['4', 'HSK 4級'],
+                  ['5', 'HSK 5級'],
+                  ['6+', 'HSK 6〜9級'],
+                  ['extra', 'HSK外'],
+                ] as const).map(([key, label]) => {
+                  const active = hskFilter === key;
+                  return (
+                    <button
+                      key={key || 'all'}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setHskFilter(key);
+                        setPage(0);
+                        notifyQuizFilterChange();
+                      }}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                        active
+                          ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      <span className={`font-mono text-[11px] tabular-nums ${active ? 'text-indigo-100' : 'text-slate-500'}`}>
+                        {hskCounts[key].toLocaleString()}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_160px_200px_220px]" aria-label="単語を絞り込む">
               <label className="grid gap-1 text-xs font-bold text-slate-600">
                 単語・ピンイン・意味・例文を検索
                 <input
@@ -491,6 +626,28 @@ export function ChinesePage() {
                 />
               </label>
               <label className="grid gap-1 text-xs font-bold text-slate-600">
+                HSK 3.0 級
+                <select
+                  value={hskFilter}
+                  onChange={e => {
+                    setHskFilter(e.target.value as HskFilter);
+                    setPage(0);
+                    notifyQuizFilterChange();
+                  }}
+                  className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-normal text-slate-900"
+                >
+                  <option value="">すべての級</option>
+                  <option value="hsk1-5">HSK 1〜5級</option>
+                  <option value="1">HSK 1級</option>
+                  <option value="2">HSK 2級</option>
+                  <option value="3">HSK 3級</option>
+                  <option value="4">HSK 4級</option>
+                  <option value="5">HSK 5級</option>
+                  <option value="6+">HSK 6〜9級</option>
+                  <option value="extra">HSK外</option>
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-bold text-slate-600">
                 段階
                 <select
                   value={stage}
@@ -503,7 +660,7 @@ export function ChinesePage() {
                 >
                   <option value="">すべての段階</option>
                   {stages.map(val => (
-                    <option key={val} value={val}>段階 {val}</option>
+                    <option key={val} value={val}>{stageLabel(val)}</option>
                   ))}
                 </select>
               </label>
@@ -643,9 +800,19 @@ export function ChinesePage() {
                   >
                     {/* Front */}
                     <div className="flip-face absolute inset-0 flex flex-col items-center justify-center rounded-2xl border-2 border-slate-200 bg-white p-8 shadow-md">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-500">
-                        #{flashRow[0]} · 段階 {flashRow[1]}
-                      </span>
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-500">
+                          #{flashRow[0]} · 段階 {flashRow[1]}
+                        </span>
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${hskBadgeInfo(flashRow[10]).className}`}>
+                          {hskBadgeInfo(flashRow[10]).label}
+                        </span>
+                        {flashRow[11] && (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                            {flashRow[11]}
+                          </span>
+                        )}
+                      </div>
                       <p lang="zh-Hans" className="mt-5 text-5xl font-black text-slate-900">{flashRow[3]}</p>
                       <p className="mt-6 text-xs font-semibold text-slate-400">クリックで裏返してピンイン・意味を確認</p>
                     </div>
@@ -694,6 +861,7 @@ export function ChinesePage() {
                     <thead className="bg-slate-900 text-xs text-slate-200">
                       <tr>
                         <th className="px-3.5 py-3">#</th>
+                        <th className="px-3.5 py-3">級</th>
                         <th className="px-3.5 py-3">単語</th>
                         <th className="px-3.5 py-3">ピンイン</th>
                         <th className="px-3.5 py-3">意味</th>
@@ -702,9 +870,17 @@ export function ChinesePage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {pageRows.map(row => (
+                      {pageRows.map(row => {
+                        const badge = hskBadgeInfo(row[10]);
+                        return (
                         <tr key={row[0]} className="hover:bg-slate-50">
                           <td className="px-3.5 py-2.5 font-mono text-xs text-slate-400">{row[0]}</td>
+                          <td className="px-3.5 py-2.5 whitespace-nowrap">
+                            <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.className}`}>
+                              {badge.label}
+                            </span>
+                            {row[11] && <span className="mt-0.5 block text-[10px] text-slate-500">{row[11]}</span>}
+                          </td>
                           <td lang="zh-Hans" className="px-3.5 py-2.5 text-lg font-bold text-slate-900">{row[3]}</td>
                           <td
                             lang="zh-Latn-pinyin"
@@ -738,7 +914,8 @@ export function ChinesePage() {
                             </button>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -809,7 +986,17 @@ export function ChinesePage() {
                         {row[5]}
                       </p>
 
-                      <p className="mt-1.5 text-[11px] font-semibold text-slate-500">段階 {row[1]} · {row[2]}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${hskBadgeInfo(row[10]).className}`}>
+                          {hskBadgeInfo(row[10]).label}
+                        </span>
+                        {row[11] && (
+                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                            {row[11]}
+                          </span>
+                        )}
+                        <span>段階 {row[1]} · {row[2]}</span>
+                      </div>
 
                       <div className="mt-3 flex items-start justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
                         <div className="min-w-0">
@@ -866,7 +1053,7 @@ export function ChinesePage() {
                   1〜4 で選択 / Enter で次へ
                 </span>
               </div>
-              <p className="text-xs text-slate-500">上の検索・段階・用途の条件を出題範囲にします。選択肢は全2,000語から作成します。</p>
+              <p className="text-xs text-slate-500">上の検索・HSK 3.0 級・段階・用途の条件を出題範囲にします。選択肢は全{CHINESE_VOCABULARY.length.toLocaleString()}語から作成します。</p>
               <div className="grid max-w-xl gap-3 sm:grid-cols-2">
                 <label className="grid gap-1 text-xs font-bold text-slate-600">
                   出題形式
@@ -1009,7 +1196,17 @@ export function ChinesePage() {
                             </button>
                           </div>
                           <p>正答：<strong>{row[fmt.answerIndex]}</strong></p>
-                          <p>単語：{row[3]}（{row[4]}）— {row[5]}</p>
+                          <p className="flex flex-wrap items-center gap-2">
+                            <span>単語：{row[3]}（{row[4]}）— {row[5]}</span>
+                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${hskBadgeInfo(row[10]).className}`}>
+                              {hskBadgeInfo(row[10]).label}
+                            </span>
+                            {row[11] && (
+                              <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                                {row[11]}
+                              </span>
+                            )}
+                          </p>
                           <p lang="zh-Hans">{row[6]}</p>
                           <p className="text-slate-600">{row[7]}</p>
                           <button
@@ -1081,7 +1278,7 @@ export function ChinesePage() {
               <h2 className="text-lg font-extrabold text-slate-900">
                 {mode === 'shadowing' ? 'シャドーイング' : 'ディクテーション'}
               </h2>
-              <p className="text-xs text-slate-500">上の検索・段階・用途で練習範囲を絞れます。音声は端末の中国語音声を使用します。</p>
+              <p className="text-xs text-slate-500">上の検索・HSK 3.0 級・段階・用途で練習範囲を絞れます。音声は端末の中国語音声を使用します。</p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="grid gap-1 text-xs font-bold text-slate-600">
                   出題内容
@@ -1324,8 +1521,9 @@ export function ChinesePage() {
           </section>
         )}
 
-        <footer className="mt-10 border-t border-slate-200 pt-4 text-xs text-slate-500">
-          発音や例文の注意点は各単語に表示しています。
+        <footer className="mt-10 border-t border-slate-200 pt-4 text-xs text-slate-500 space-y-1">
+          <p>発音や例文の注意点は各単語に表示しています。</p>
+          <p>HSK 3.0 準拠範囲：2025年11月発布《HSK 考试大纲》1〜5級（累計3,600項目・ユニーク3,557語）を収録。日本語訳・追加例文は学習用に独自作成しています。</p>
         </footer>
       </main>
     </SiteLayout>
