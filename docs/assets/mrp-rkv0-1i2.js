@@ -1,0 +1,9 @@
+import{j as e,S as t,c as s,r}from"./SiteLayout-BTjdVSjf.js";import{C as l}from"./CodeBlock-951mEhMw.js";const a=`library(rstanarm)
+library(ggplot2)
+library(bayesplot)
+library(dplyr)
+library(tidyr)
+library(tidyverse)
+library(lme4)
+options(mc.cores=parallel::detectCores())
+theme_set(bayesplot::theme_default())`;function i(){return e.jsx(t,{basePrefix:"",currentHref:"mrp.html",children:e.jsxs("main",{id:"main-content",className:"mx-auto max-w-[760px] px-[clamp(20px,5vw,40px)] py-14",children:[e.jsx("p",{className:"text-xs font-bold uppercase tracking-[0.16em] text-muted",children:"NOTE / WORK IN PROGRESS"}),e.jsxs("h1",{className:"mt-2 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl",children:["Multilevel regression and",e.jsx("br",{}),"Post-stratification"]}),e.jsxs("div",{className:"mt-6 rounded-xl border border-warm/40 bg-warm-soft px-5 py-4",children:[e.jsx("strong",{className:"text-sm font-bold text-warm",children:"作成途中"}),e.jsx("p",{className:"mt-1 text-sm text-ink",children:"このページは構成と分析のメモです。推定結果はまだ掲載していません。"})]}),e.jsxs("section",{className:"mt-8 space-y-3 rounded-xl border border-border bg-surface p-6 shadow-sm",children:[e.jsx("h2",{className:"text-lg font-bold text-ink",children:"分析メモ"}),e.jsxs("ol",{className:"list-decimal space-y-1.5 pl-5 text-sm text-ink",children:[e.jsx("li",{children:"先行研究や実践を参考にする"}),e.jsx("li",{children:"マルチレベル回帰と事後層化を実装する"}),e.jsx("li",{children:"データは先行実験を流用する"})]}),e.jsx("p",{className:"text-sm text-muted",children:"データ、最尤推定、ベイズ推定の各節は未完成です。"})]}),e.jsx("div",{className:"mt-6",children:e.jsx(l,{title:"準備したRコード",code:a})}),e.jsx("p",{className:"mt-10",children:e.jsx("a",{href:"index.html",className:"text-sm font-semibold text-accent underline underline-offset-4 hover:text-ink",children:"← ホームへ戻る"})})]})})}s.createRoot(document.getElementById("root")).render(e.jsx(r.StrictMode,{children:e.jsx(i,{})}));

@@ -1,0 +1,148 @@
+@import "tailwindcss";
+@source "..";
+@source "../../app";
+
+@theme {
+  --color-paper: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-subtle: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-accent: #4f46e5;
+  --color-accent-soft: #eef2ff;
+  --color-warm: #e11d48;
+  --color-warm-soft: #fff1f2;
+  --color-blue: #0284c7;
+  --color-blue-soft: #e0f2fe;
+  --color-success: #059669;
+  --color-success-soft: #ecfdf5;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --field-paper: #f1f5f9;
+  --field-surface: #ffffff;
+  --field-subtle: #e2e8f0;
+  --field-ink: #0f172a;
+  --field-muted: #475569;
+  --field-accent: #4f46e5;
+  --field-accent-soft: #eef2ff;
+  --field-warm: #e11d48;
+  --field-warm-soft: #fff1f2;
+  --field-blue: #0284c7;
+  --field-blue-soft: #e0f2fe;
+  --field-success: #059669;
+  --field-success-soft: #ecfdf5;
+  --field-border: #e2e8f0;
+  --field-border-strong: #cbd5e1;
+  --field-radius: 14px;
+  --field-radius-sm: 10px;
+  --field-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --site-header-height: 60px;
+}
+
+html {
+  background: var(--field-paper);
+  color: var(--field-ink);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--field-paper);
+  color: var(--field-ink);
+  font-family: var(--font-sans);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+:is(button, a, input, select, textarea, summary) {
+  touch-action: manipulation;
+}
+
+:is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--field-accent);
+  outline-offset: 2px;
+}
+
+/* 3D Flip Card utility for Chinese flashcard mode */
+.flip-perspective {
+  perspective: 1200px;
+}
+
+.flip-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+}
+
+.mapview-popup-table {
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.4;
+  width: 100%;
+}
+
+.mapview-popup-table th,
+.mapview-popup-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.mapview-popup-table th {
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.mapview-popup-scroll {
+  max-height: 220px;
+  max-width: 300px;
+  overflow: auto;
+}
+
+@media print {
+  .no-print,
+  header.site-header,
+  aside.stat-sidebar,
+  .stat-topbar,
+  .stat-backdrop,
+  .report-toc {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  details > summary {
+    list-style: none;
+  }
+}

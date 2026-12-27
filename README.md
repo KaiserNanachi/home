@@ -1,42 +1,55 @@
 # FIELD NOTES
 
-中国語・統計学（統計検定準1級）・世界の憲法の学習教材と、R Markdown によるデータ分析レポートをまとめた静的サイトです。公開ディレクトリは `docs/` です。
+中国語・統計学（統計検定準1級）・世界の憲法の学習教材と、データ分析レポートをまとめた静的サイトです。
+React + TypeScript + Vite + Tailwind CSS で全面再構築され、公開ディレクトリは `docs/` です（旧 `docs/site_libs/` は廃止）。
+
+## 技術スタック
+
+- **フロントエンド**: React 19 + TypeScript (`strict`, `noUncheckedIndexedAccess`)
+- **ビルド**: Vite 6（マルチページ構成 / `base: './'` で GitHub Pages サブパス対応）
+- **デザイン**: Tailwind CSS v4（FIELD NOTES デザイントークンを `src/styles/theme.css` に定義）
+- **地図・数式**: Leaflet 1.9（`preferCanvas` / textContent ポップアップ）・KaTeX 0.19（ローカルバンドル、`trust: false`）
+- **テスト・検査**: Vitest 5 + Testing Library + ESLint 9 + `npm audit` + `scripts/verify-docs.mjs`
+- **ランタイム要件**: Node.js >= 22 LTS
 
 ## ディレクトリ構成
 
-- `site.config.json` — サイト名・共通ナビゲーション・アセットバージョン・R Markdown 除外設定の単一ソース
-- `scripts/build-site.py` — 共通ヘッダー注入、`_site.yml` / `site-assets/site.js` 設定同期、`docs/` 同期、リンク・整合性チェック（`docs/data/` の混入防止を含む）
-- `_site.yml` — `site.config.json` から同期される R Markdown サイト設定（`data/` は公開対象から除外）
-- `src/` — 手書きのルートHTML（`index.html`, `mrp.html`, `reticulate.html`）
-- `site-assets/` — 共通CSS（デザイントークン・学習ページ共通ベース）・共通JS・ファビコン
-- `includes/` — R Markdown 用の生成済み共通ヘッダー／ヘッド断片
-- `learning/` — 学習教材ソース（公開先は `docs/learning/`、`README.md` のみ同期対象外）
-  - 共通：`learning-utils.js`, `adaptive-engine.js`, `adaptive-dom.js`, `adaptive-views.js`, `adaptive-ui.js`, `adaptive.css`
-  - 中国語：`chinese.html`, `chinese.css`, `chinese.js`, `chinese-practice.js`, `chinese-vocabulary.*`, `adaptive-chinese.js`
-  - 統計学：`statistics-pre1-interactive.html`, `statistics.css`, `statistics-data.js`, `statistics-labs.js`, `statistics-views.js`, `statistics-practice.js`, `statistics-app.js`, `statistics-drills.js`, `adaptive-statistics.js`
-  - 世界の憲法：`constitutions.html`, `constitutions.css`, `constitutions.js`, `constitutions-data.js`
-- `*.Rmd` — データ分析レポートのソース（`shumi.Rmd`, `topicmodel.Rmd`, `childexp.Rmd` など）
-- `data/` — R Markdown 再現用の元データ（`docs/data/` には複製しない）
-- `docs/` — GitHub Pages 等で公開するビルド済み成果物
-- `tests/` — 適応学習エンジン・共通ユーティリティ・各学習ページ・ビルドスクリプトのテスト
+- `app/` — Vite マルチページの 9 エントリ HTML（厳格な CSP メタタグ付き）と `app/entries/*.tsx`
+- `src/`
+  - `config/siteConfig.ts` — `site.config.json` を型付きで参照する単一ソース
+  - `styles/theme.css` — Tailwind CSS v4 テーマ定義・印刷スタイル・アクセシビリティスタイル
+  - `lib/` — セキュリティユーティリティ（URL 検証・プロトタイプ汚染対策 JSON パース・サイズ上限付きファイル読込）、安全な再帰下降数式パーサ
+  - `components/` — `SiteLayout`, `ExternalLink`, `CodeBlock`
+  - `features/adaptive/` — 適応学習エンジン（FSRS 型忘却曲線・7軸評価・誤概念追跡・到達度指標）と React UI
+  - `features/chinese/` — 中国語適応学習コース定義
+  - `features/statistics/` — 数値計算ライブラリ・12種計算ドリル生成器・20種 SVG ラボ・演習室コンポーネント
+  - `features/reports/` — `ReportLayout`, `MathFormula`, `DataTable`, `InteractiveMap`
+  - `pages/` — 9 ページの React コンポーネントと結合テスト
+  - `data/` — 型付きデータ（中国語2,000語・世界の憲法8か国・統計19章57問）
+- `public/` — 静的アセット・画像・CSV・抽出済みレポート JSON（`public/data/reports/*.json`）
+- `scripts/`
+  - `extract-report-data.py` — 旧 R Markdown HTML から構造化 JSON（生 HTML なし）を抽出する移行スクリプト
+  - `verify-docs.mjs` — `docs/` 成果物のリンク・CSP・外部スクリプト不在・`site_libs` 不在検証
+- `docs/` — GitHub Pages 公開用ビルド成果物
+- `*.Rmd`, `data/`, `home.Rproj`, `note.R` — 元の R 研究アーカイブ（`docs/` には含めません）
 
-## 編集と反映
-
-1. `site.config.json`、`src/`、`site-assets/`、`learning/` を編集します。
-2. ビルドスクリプトで `includes/`、`_site.yml`、`site-assets/site.js`、`docs/` を同期します（Python 3 標準ライブラリのみ）。
-
-```sh
-python3 scripts/build-site.py
-python3 scripts/build-site.py --check
-```
-
-`docs/shumi.html` / `docs/topicmodel.html` / `docs/childexp.html` は本文とウィジェットを維持したまま、共通ヘッダーと `site-assets/site.(css|js)` のバージョン参照のみ更新されます。
-
-## 検証
+## 主なコマンド
 
 ```sh
-node tests/run-tests.cjs
-python3 -m unittest discover -s tests -p "test_*.py" -v
+npm run dev        # 開発サーバー起動
+npm run typecheck  # TypeScript 型チェック
+npm run lint       # ESLint（eval / innerHTML / dangerouslySetInnerHTML 禁止含む）
+npm test           # Vitest ユニット・結合テスト
+npm run build      # docs/ へ本番ビルド
+npm run verify     # ビルド成果物のリンク・CSP・セキュリティ検証
+npm run audit:sec  # 依存パッケージ脆弱性チェック（moderate 以上）
 ```
 
-※ Node.js 18 以上ではネイティブの `node --test` を使用します（`adaptive-pages.test.cjs` / `learning-pages.test.cjs` は `jsdom` を使用）。Node 16 環境でも `tests/run-tests.cjs` の互換ランナーで実行できます。`STUDY_SOURCE=1` を指定すると `learning/` を直接検証します。
+## セキュリティ対策
+
+- 全ページで `innerHTML` / `insertAdjacentHTML` / `dangerouslySetInnerHTML` / `eval` / `new Function` を廃止し ESLint で禁止。
+- 地図ポップアップ・数式（KaTeX `trust: false`）・外部リンク（`http:`/`https:` 限定 + `rel="noopener noreferrer"`）・内部リンク（`javascript:`/`data:` 拒否）を安全化。
+- `localStorage` 復元および JSON インポートにサイズ上限（5MB）・件数上限（50,000件）・プロトタイプ汚染キー除去・スキーマ検証を適用。
+- 全 9 HTML に `Content-Security-Policy` メタタグを付与し、外部 CDN スクリプト（旧 MathJax）を廃止。
+- 旧 `docs/site_libs/`（Bootstrap 3.3.5 / jQuery UI 1.11.4 / highlight.js 9.12.0 等）を完全削除。
+- `npm audit --audit-level=moderate` で脆弱性 0 件を確認済み。

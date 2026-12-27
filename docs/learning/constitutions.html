@@ -1,90 +1,19 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="各国の憲法の選んだ条文を、原文・日本語訳・発音表記とともに読み比べる学習ページ。">
-<title>世界の憲法を読み比べる｜FIELD NOTES</title>
-<link rel="icon" href="../site-assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../site-assets/site.css?v=5">
-<link rel="stylesheet" href="constitutions.css?v=5">
-<script defer src="../site-assets/site.js?v=5"></script>
-<script defer src="learning-utils.js?v=5"></script>
-<script defer src="constitutions-data.js?v=5"></script>
-<script defer src="constitutions.js?v=5"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta name="description" content="8か国の憲法条文を原文・日本語訳・発音表記とともに読み比べる学習教材。" />
+  <title>世界の憲法を読み比べる｜FIELD NOTES</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <script type="module" crossorigin src="../assets/constitutions-BD2rRcJL.js"></script>
+  <link rel="modulepreload" crossorigin href="../assets/SiteLayout-BTjdVSjf.js">
+  <link rel="modulepreload" crossorigin href="../assets/ExternalLink-CRwJM4bt.js">
+  <link rel="modulepreload" crossorigin href="../assets/learningUtils-CXdLcSUO.js">
+  <link rel="stylesheet" crossorigin href="../assets/SiteLayout-DVo9bRbx.css">
 </head>
-<body class="learning-page constitutions-page">
-<a class="constitution-skip" href="#constitution-content">本文へ移動</a>
-<header id="site-header" class="site-header"><div class="site-header-inner"><a class="site-logo" href="../index.html" aria-label="FIELD NOTES ホーム">FIELD NOTES</a><nav class="site-nav" aria-label="メインナビゲーション"><a href="../learning/chinese.html">中国語</a><a href="../learning/statistics-pre1-interactive.html">統計学</a><a href="../learning/constitutions.html" aria-current="page">世界の憲法</a><span class="site-nav-sep" aria-hidden="true"></span><a href="../shumi.html">夜間光</a><a href="../topicmodel.html">テキスト分析</a><a href="../childexp.html">受験生マップ</a></nav></div></header>
-
-<main id="constitution-content" class="constitution-wrap">
-  <section class="constitution-intro" aria-labelledby="constitution-title">
-    <div>
-      <p class="eyebrow">学ぶ / 世界の憲法</p>
-      <h1 id="constitution-title">世界の憲法を読み比べる</h1>
-      <p class="hero-description">各国の憲法から選んだ条文を、原文・日本語訳・発音表記とともに並べて読みます。<br>条文全体と前後の文脈は、各カードの出典リンクから確認できます。</p>
-    </div>
-    <p id="collection-stats" class="collection-stats" aria-live="polite"></p>
-  </section>
-
-  <section class="reader" id="read" aria-label="条文リーダー">
-    <div class="filter-panel">
-      <div class="filter-top">
-        <div>
-          <span class="filter-label">国を選ぶ</span>
-          <p>最大2か国まで選んで並べて読み比べられます。</p>
-        </div>
-        <button id="reset" class="reset" type="button">条件をリセット ↺</button>
-      </div>
-      <div id="country-filters" class="country-filters" role="group" aria-label="国を選択">
-        <button id="all-countries" class="country-filter" type="button" aria-pressed="true">すべて</button>
-      </div>
-      <p id="country-message" class="filter-message" role="status" aria-live="polite"></p>
-      <div class="filter-fields">
-        <div class="field">
-          <label for="search">ことばを検索</label>
-          <input id="search" type="search" autocomplete="off" placeholder="原文・訳・発音・条文番号">
-        </div>
-        <div class="field">
-          <label for="theme">テーマ</label>
-          <select id="theme"><option value="">すべてのテーマ</option></select>
-        </div>
-      </div>
-    </div>
-    <div class="results-heading">
-      <p id="results-status" role="status" aria-live="polite">資料を読み込んでいます…</p>
-      <span>抜粋コレクション</span>
-    </div>
-    <div id="results" class="constitution-results"></div>
-  </section>
-
-  <section class="method" aria-labelledby="method-title">
-    <div>
-      <p class="eyebrow">手引き</p>
-      <h2 id="method-title">読むための小さな手引き</h2>
-    </div>
-    <div>
-      <p>日本語訳と発音表記は、原文への理解を助けるための学習用です。訳は編集によるものであり、公定訳としての性格を持ちません。IPAは学習用の広い転写で、実際の発音には地域差・話者差があります。</p>
-      <p>国ごとの発音の前提や文脈、抜粋の範囲は各カードに記載しています。引用元の本文もあわせてご確認ください。</p>
-      <div class="ipa-guide">
-        <h3>IPAの記号を読む</h3>
-        <dl>
-          <div><dt>ˈ</dt><dd>次の音節を強く発音する目安</dd></div>
-          <div><dt>ː</dt><dd>音を長く伸ばす目安</dd></div>
-          <div><dt>◌̃</dt><dd>鼻に抜ける音の目安</dd></div>
-          <div><dt>˥ / ˧˥</dt><dd>中国語の声調の目安（高い／上がる）</dd></div>
-        </dl>
-        <a href="https://www.internationalphoneticassociation.org/content/ipa-chart" target="_blank" rel="noopener noreferrer">国際音声学会のIPAチャート ↗</a>
-      </div>
-      <p id="verified-date" class="method-date"></p>
-    </div>
-  </section>
-
-  <footer class="constitution-footer">
-    <span>FIELD NOTES — 言葉を手がかりに、世界を読む。</span>
-    <a href="../index.html">← ホームへ戻る</a>
-  </footer>
-</main>
-<noscript><p class="noscript">条文の表示にはJavaScriptを有効にしてください。</p></noscript>
+<body>
+  <div id="root"></div>
 </body>
 </html>

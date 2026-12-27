@@ -1,0 +1,48 @@
+import type { ComponentType } from 'react';
+import {
+  AnovaLab,
+  ArLab,
+  BootstrapLab,
+  CausalLab,
+  MarkovLab,
+  MissingLab,
+  PcaLab,
+  PosteriorLab,
+  SamplingLab,
+  SelectionLab,
+} from './AdvancedLabs';
+import {
+  BayesLab,
+  CltLab,
+  DistributionsLab,
+  IntervalsLab,
+  LikelihoodLab,
+  LogisticLab,
+  PowerLab,
+  RegressionLab,
+  TableLab,
+  TransformLab,
+} from './BasicLabs';
+
+export const LAB_COMPONENTS: Record<string, ComponentType> = {
+  bayes: BayesLab,
+  distributions: DistributionsLab,
+  transform: TransformLab,
+  clt: CltLab,
+  likelihood: LikelihoodLab,
+  intervals: IntervalsLab,
+  power: PowerLab,
+  table: TableLab,
+  regression: RegressionLab,
+  logistic: LogisticLab,
+  anova: AnovaLab,
+  sampling: SamplingLab,
+  pca: PcaLab,
+  markov: MarkovLab,
+  ar: ArLab,
+  selection: SelectionLab,
+  missing: MissingLab,
+  posterior: PosteriorLab,
+  bootstrap: BootstrapLab,
+  causal: CausalLab,
+};
